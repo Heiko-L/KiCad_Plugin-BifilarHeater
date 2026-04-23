@@ -62,6 +62,7 @@ class Calculon:
     def trackLengthMM(self):
         """The trackLengthMM property."""
         return self._trackLengthMM
+
     @trackLengthMM.setter
     def trackLengthMM(self, value):
         self._trackLengthMM = value
@@ -132,7 +133,58 @@ class BifilarHeaterPlugin(pcbnew.ActionPlugin):
         a = BifilarHeaterDlg(None)
         modal_result = a.ShowModal()
         if modal_result == wx.ID_OK:
-            None
+            board = pcbnew.GetBoard()
+            pcbnew.GetCurrentSelection().Clear()  # Auswahl leeren
+
+            # --- EINSTELLUNGEN ---
+            start_x, start_y = 100.0, 100.0
+            area_width = 200.0
+            area_height = 100.0
+            spacing = 1.5
+            track_width = 0.5
+            layer = pcbnew.F_Cu
+            # ---------------------
+
+            # Gruppe erstellen (KiCad 7/8)
+            group = pcbnew.PCB_GROUP(board)
+            board.Add(group)
+
+            curr_x = pcbnew.FromMM(start_x + spacing + track_width/2)
+            curr_y = pcbnew.FromMM(start_y)
+            x_max = pcbnew.FromMM(area_width + start_x - spacing - track_width/2)
+            y_max = pcbnew.FromMM(area_height + start_y - spacing - track_width/2)
+            s_units = pcbnew.FromMM(spacing)
+            width = pcbnew.FromMM(track_width)
+
+            total_length_iu = 0
+
+            # left track up
+            start_p = pcbnew.VECTOR2I(curr_x, curr_y)
+            curr_y = y_max
+            end_p = pcbnew.VECTOR2I(curr_x, curr_y)
+            y_max = curr_y - s_units - width/2
+            x_min = curr_x + s_units + width/2
+            track = self.create_track(board, start_p, end_p, width, layer)
+            group.AddItem(track) # Zur Gruppe hinzufügen
+            total_length_iu += track.GetLength()
+            # left track right
+            start_p = pcbnew.VECTOR2I(curr_x, curr_y)
+            curr_x = x_max
+            end_p = pcbnew.VECTOR2I(curr_x, curr_y)
+            x_max = curr_x - s_units - width/2
+            track = self.create_track(board, start_p, end_p, width, layer)
+            group.AddItem(track) # Zur Gruppe hinzufügen
+            total_length_iu += track.GetLength()
+            # left track down
+            start_p = pcbnew.VECTOR2I(curr_x, curr_y)
+            curr_y = y_min
+            right_start_p = pcbnew.VECTOR2I(x_min, curr_y)
+            end_p = pcbnew.VECTOR2I(curr_x, curr_y)
+            x_max = curr_x - s_units - width/2
+            track = self.create_track(board, start_p, end_p, width, layer)
+            group.AddItem(track) # Zur Gruppe hinzufügen
+            total_length_iu += track.GetLength()
+
         else:
             None  # Cancel
         a.Destroy()
